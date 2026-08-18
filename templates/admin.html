@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Media Center</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb; --surface: #ffffff; --surface-2: #eef3f8;
+      --text: #172033; --muted: #647086; --line: #dbe3ed;
+      --accent: #2563eb; --accent-2: #0f9f7a; --accent-3: #be5b00;
+      --danger: #c2410c; --shadow: 0 18px 50px rgba(34,47,78,.12);
+      --field: #ffffff;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d1117; --surface: #161b22; --surface-2: #202936;
+      --text: #edf2f7; --muted: #9da9bb; --line: #303947;
+      --accent: #6aa6ff; --accent-2: #35c49b; --accent-3: #f2a84a;
+      --danger: #ff895f; --shadow: 0 18px 50px rgba(0,0,0,.34);
+      --field: #101720;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 14%, transparent), transparent 32rem),
+                  linear-gradient(135deg, var(--bg), color-mix(in srgb, var(--surface-2) 65%, var(--bg))); color: var(--text); }
+    .shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 800; box-shadow: var(--shadow); }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .nav { display: flex; gap: 10px; align-items: center; }
+    .nav a { padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .88rem;
+      color: var(--muted); transition: background 160ms; }
+    .nav a:hover { background: var(--surface-2); }
+    .nav a.active { background: var(--text); color: var(--surface); }
+    .flash { padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-size: .88rem; }
+    .flash.error { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent); }
+    .flash.success { background: color-mix(in srgb, var(--accent-2) 12%, transparent); color: var(--accent-2); border: 1px solid color-mix(in srgb, var(--accent-2) 25%, transparent); }
+    .flash.warning, .flash.info { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    .section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow); }
+    .section h2 { margin: 0 0 18px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: .78rem; font-weight: 700; }
+    .badge.pending { background: color-mix(in srgb, var(--accent-3) 16%, transparent); color: var(--accent-3); }
+    .badge.approved { background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px; border-bottom: 1px solid var(--line); font-size: .9rem; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    .empty { text-align: center; padding: 32px; color: var(--muted); font-size: .9rem; }
+    .btn { display: inline-block; padding: 6px 14px; border: 0; border-radius: 6px; font-weight: 600; font-size: .82rem; cursor: pointer; transition: opacity 160ms; text-decoration: none; }
+    .btn:hover { opacity: .85; }
+    .btn-approve { background: var(--accent-2); color: #fff; }
+    .btn-reject { background: var(--danger); color: #fff; }
+    .btn-delete { background: var(--danger); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+    .btn-sm { padding: 4px 10px; font-size: .78rem; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .user-admin { color: var(--accent); font-weight: 700; }
+    .user-active { color: var(--accent-2); }
+    .user-inactive { color: var(--danger); }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">DK</div>
+      <h1>Admin Panel</h1>
+    </div>
+    <div class="nav">
+      <a href="{{ url_for('home') }}">Media Server</a>
+      <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <!-- Pending Requests -->
+  <div class="section">
+    <h2>📬 Pending Requests <span class="badge pending">{{ pending|length }}</span></h2>
+    {% if pending %}
+    <table>
+      <thead><tr><th>Username</th><th>Email</th><th>Requested</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for r in pending %}
+        <tr>
+          <td><strong>{{ r.username }}</strong></td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.requested_at.strftime('%d %b %Y, %H:%M') if r.requested_at else '—' }}</td>
+          <td class="actions">
+            <form method="POST" action="{{ url_for('auth.approve_user', req_id=r.id) }}" style="display:inline">
+              <button type="submit" class="btn btn-approve btn-sm">✅ Approve</button>
+            </form>
+            <form method="POST" action="{{ url_for('auth.reject_user', req_id=r.id) }}" style="display:inline">
+              <button type="submit" class="btn btn-reject btn-sm">❌ Reject</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No pending requests.</div>
+    {% endif %}
+  </div>
+
+  <!-- Active Users -->
+  <div class="section">
+    <h2>👥 Users <span class="badge approved">{{ users|length }}</span></h2>
+    {% if users %}
+    <table>
+      <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>{% if u.is_admin %}<span class="user-admin">Admin</span>{% else %}User{% endif %}</td>
+          <td>{% if u.is_active %}<span class="user-active">Active</span>{% else %}<span class="user-inactive">Disabled</span>{% endif %}</td>
+          <td class="actions">
+            <form method="POST" action="{{ url_for('auth.toggle_admin', user_id=u.id) }}" style="display:inline">
+              <button type="submit" class="btn btn-secondary btn-sm">{% if u.is_admin %}Remove Admin{% else %}Make Admin{% endif %}</button>
+            </form>
+            <form method="POST" action="{{ url_for('auth.toggle_active', user_id=u.id) }}" style="display:inline">
+              <button type="submit" class="btn btn-secondary btn-sm">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+            </form>
+            <form method="POST" action="{{ url_for('auth.delete_user', user_id=u.id) }}" style="display:inline" onsubmit="return confirm('Delete user {{ u.username }}?')">
+              <button type="submit" class="btn btn-delete btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No users yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- SMTP Settings -->
+  <div class="section">
+    <h2>&#128231; SMTP Settings</h2>
+    <form method="POST" action="{{ url_for('auth.update_smtp') }}">
+      <table>
+        <tr><td style="width:140px"><strong>Server</strong></td>
+          <td><input type="text" name="smtp_server" value="{{ smtp.server }}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--text)" /></td></tr>
+        <tr><td><strong>Port</strong></td>
+          <td><input type="number" name="smtp_port" value="{{ smtp.port }}" style="width:100px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--text)" /></td></tr>
+        <tr><td><strong>TLS</strong></td>
+          <td><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="smtp_use_tls" {% if smtp.use_tls %}checked{% endif %} /> Use STARTTLS</label></td></tr>
+        <tr><td><strong>Username</strong></td>
+          <td><input type="text" name="smtp_username" value="{{ smtp.username }}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--text)" /></td></tr>
+        <tr><td><strong>Password</strong></td>
+          <td><input type="password" name="smtp_password" value="{{ smtp.password }}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--text)" /></td></tr>
+        <tr><td><strong>From Email</strong></td>
+          <td><input type="email" name="smtp_from" value="{{ smtp.from_email }}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--text)" /></td></tr>
+      </table>
+      <div class="actions" style="margin-top:16px">
+        <button type="submit" class="btn btn-approve btn-sm">Save SMTP Settings</button>
+      </div>
+    </form>
+    <form method="POST" action="{{ url_for('auth.test_email') }}" style="margin-top:12px">
+      <button type="submit" class="btn btn-secondary btn-sm">Send Test Email</button>
+    </form>
+  </div>
+
+  {% if rejected %}
+  <div class="section">
+    <h2>&#128683; Recent Rejections</h2>
+    <table>
+      <thead><tr><th>Username</th><th>Email</th><th>Requested</th><th>Reviewed</th></tr></thead>
+      <tbody>
+      {% for r in rejected %}
+        <tr>
+          <td>{{ r.username }}</td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.requested_at.strftime('%d %b %Y, %H:%M') if r.requested_at else '---' }}</td>
+          <td>{{ r.reviewed_at.strftime('%d %b %Y, %H:%M') if r.reviewed_at else '---' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+<script>
+  (function() {
+    var s = localStorage.getItem('mediaTheme') || 'auto';
+    var r = document.documentElement;
+    r.dataset.theme = s === 'auto' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : s;
+  })();
+</script>
+</body>
+</html>
+

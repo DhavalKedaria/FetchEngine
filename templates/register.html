@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Access — Media Center</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb; --surface: #ffffff; --surface-2: #eef3f8;
+      --text: #172033; --muted: #647086; --line: #dbe3ed;
+      --accent: #2563eb; --accent-2: #0f9f7a; --danger: #c2410c;
+      --shadow: 0 18px 50px rgba(34,47,78,.12); --field: #ffffff;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d1117; --surface: #161b22; --surface-2: #202936;
+      --text: #edf2f7; --muted: #9da9bb; --line: #303947;
+      --accent: #6aa6ff; --accent-2: #35c49b; --danger: #ff895f;
+      --shadow: 0 18px 50px rgba(0,0,0,.34); --field: #101720;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 14%, transparent), transparent 32rem),
+                  linear-gradient(135deg, var(--bg), color-mix(in srgb, var(--surface-2) 65%, var(--bg)));
+      color: var(--text); display: flex; align-items: center; justify-content: center;
+    }
+    .card { width: min(440px, calc(100% - 32px)); background: var(--surface); border-radius: 16px; padding: 36px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+    .brand { text-align: center; margin-bottom: 24px; }
+    .mark { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 800; font-size: 1.2rem; box-shadow: var(--shadow); margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+    .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: .88rem; }
+    .flash.error { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent); }
+    .flash.success { background: color-mix(in srgb, var(--accent-2) 12%, transparent); color: var(--accent-2); border: 1px solid color-mix(in srgb, var(--accent-2) 25%, transparent); }
+    .flash.warning, .flash.info { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    .notice { background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 8px; padding: 12px 14px; margin-bottom: 20px; font-size: .85rem; color: var(--muted); }
+    .notice strong { color: var(--text); }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: 6px; }
+    .field input { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--text); font-size: .95rem; outline: none; transition: border-color 160ms, box-shadow 160ms; }
+    .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+    .btn { width: 100%; padding: 12px; border: 0; border-radius: 8px; background: linear-gradient(135deg, var(--accent-2), color-mix(in srgb, var(--accent-2) 80%, var(--accent))); color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; transition: opacity 160ms; }
+    .btn:hover { opacity: .9; }
+    .links { text-align: center; margin-top: 20px; font-size: .88rem; color: var(--muted); }
+    .links a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="mark">DK</div>
+      <h1>Request Access</h1>
+      <p class="subtitle">Create an account request</p>
+    </div>
+    <div class="notice"><strong>Approval required.</strong> After submitting, an admin will review your request. You'll get an email once approved.</div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required minlength="3" autocomplete="username" value="{{ username|default('', true) }}" autofocus />
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required autocomplete="email" value="{{ email|default('', true) }}" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required minlength="6" autocomplete="new-password" />
+      </div>
+      <button type="submit" class="btn">Submit Request</button>
+    </form>
+    <div class="links">Already have an account? <a href="{{ url_for('auth.login') }}">Sign In</a></div>
+  </div>
+  <script>
+    (function() {
+      var s = localStorage.getItem('mediaTheme') || 'auto';
+      var r = document.documentElement;
+      r.dataset.theme = s === 'auto' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : s;
+    })();
+  </script>
+</body>
+</html>

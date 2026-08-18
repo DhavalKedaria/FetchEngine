@@ -1,12 +1,28 @@
 from flask import Flask, send_file, render_template, request, jsonify
+from flask_login import login_required
 import os, uuid, tempfile, re
 import audio as audio_mod
 import video as video_mod
 from subtitles import download_subtitles_file
 from thumbnails import download_thumbnail_file
 
+import config
+from auth import auth_bp, login_manager
+import db
+
 app = Flask(__name__)
 app.config['DOWNLOAD_DIR'] = os.path.abspath('download')
+app.secret_key = config.SECRET_KEY
+
+# ── Auth setup ────────────────────────────────────────────
+login_manager.init_app(app)
+app.register_blueprint(auth_bp)
+
+# Initialise database tables on startup
+try:
+    db.init_schema()
+except Exception as e:
+    print(f"[db] Schema init warning: {e}")
 
 # Simple in-memory progress store: {task_id: {"pct": int, "text": str, "done": bool, "error": str|None}}
 PROGRESS = {}
@@ -40,10 +56,12 @@ def _progress_cb_factory(task_id):
     return cb
 
 @app.route('/')
+@login_required
 def home():
     return render_template('index.html')
 
 @app.route('/progress/<task_id>')
+@login_required
 def progress(task_id):
     data = PROGRESS.get(task_id)
     if not data:
@@ -51,6 +69,7 @@ def progress(task_id):
     return jsonify(data)
 
 @app.route('/download_audio', methods=['POST'])
+@login_required
 def download_audio():
     url = request.form.get('url')
     fmt = (request.form.get('audio_format') or 'mp3').lower()
@@ -85,6 +104,7 @@ def download_audio():
         return "An error occurred while processing the audio.", 500
 
 @app.route('/download_video', methods=['POST'])
+@login_required
 def download_video():
     video_url = request.form.get('video_url')
     resolution = request.form.get('resolution', '720')
@@ -120,6 +140,7 @@ def download_video():
         return "An error occurred while processing the video.", 500
 
 @app.route('/download_subtitles', methods=['POST'])
+@login_required
 def download_subtitles():
     url = request.form.get('subs_url')
     lang = (request.form.get('subs_lang') or 'en').lower()
@@ -149,6 +170,7 @@ def download_subtitles():
         return "An error occurred while fetching subtitles.", 500
 
 @app.route('/download_thumbnail', methods=['POST'])
+@login_required
 def download_thumbnail():
     url = request.form.get('thumb_url')
     task_id = request.form.get('task_id') or _new_task()
